@@ -196,6 +196,7 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 .mydream b{display:block}
 .freeic{display:grid;justify-items:center}.freeic svg{width:120px;height:120px;color:var(--up)}
 </style>
+<style>.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
 <div id="sh" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <div id="toast" hidden></div>
@@ -247,7 +248,7 @@ let sb=null,reqMap={},dbState='wait',me=null,mode=null,room=null,roomData=null,i
 let players={},order=[],reqs=[],logs=[],unsubs=[],undo={},draft=null,sheetOk=null,seenReq=new Set();
 let saveQ=Promise.resolve(),rules='official',afterLoan={},curPop=null;
 function toast(t,ms=2600){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.hidden=true,ms)}
-function calc(p){const pas=p.props.reduce((s,x)=>s+N(x.cf),0)+p.stocks.reduce((s,x)=>s+N(x.div)*N(x.qty),0);const kidsExp=N(p.kids)*N(p.perChild),loanPay=Math.round(N(p.loan)/10);const exp=N(p.taxes)+EK.reduce((s,k)=>s+N(p.exp[k]),0)+kidsExp+loanPay;const inc=N(p.salary)+pas;return{pas,inc,exp,kidsExp,loanPay,cf:inc-exp}}
+function calc(p){const pas=p.props.reduce((s,x)=>s+N(x.cf),0)+p.stocks.reduce((s,x)=>s+N(x.div)*N(x.qty),0);const kidsExp=N(p.kids)*N(p.perChild),loanPay=Math.round(N(p.loan)/10);const exp=N(p.taxes)+EK.reduce((s,k)=>s+N(p.exp[k]),0)+kidsExp+loanPay+(p.debts||[]).reduce((s,x)=>s+N(x.pay),0);const inc=N(p.salary)+pas;return{pas,inc,exp,kidsExp,loanPay,cf:inc-exp}}
 function fromProf(i){const r=PROFS[i];return{prof:r[0],salary:r[1],taxes:r[2],exp:{home:r[3],school:r[4],car:r[5],cc:r[6],retail:r[7],other:r[8]},perChild:r[9],cash:r[10],liab:{home:r[11],school:r[12],car:r[13],cc:r[14],retail:r[15]},kids:0,loan:0,stocks:[],props:[],charity:0,down:0,fast:false,ft:null,won:false}}
 const gp=(o,k)=>k.split('.').reduce((a,b)=>a[b],o);
 const spth=(o,k,v)=>{const ps=k.split('.');const l=ps.pop();ps.reduce((a,b)=>a[b],o)[l]=v};
@@ -303,7 +304,7 @@ else if(r.type==='offer'&&r.from===me&&p&&!r.done){
 if(r.status==='accepted'){seenReq.add(r.id);settleSeller(p,r);patchReq(r.id,{done:true})}
 else if(r.status==='declined'){seenReq.add(r.id);toast((r.toName||'השחקן')+' דחה את ההצעה');patchReq(r.id,{done:true})}}
 else if(r.type==='option'&&r.pid===me&&r.status==='open'&&!dismissed(r.id)){seenReq.add(r.id);dismiss(r.id);toast('הבנק פתח לך אופציה: קנה מניות ותוכל למכור לחברים',4000)}}
-for(const r of reqs){if(r.type==='dream'&&r.pid===me&&p&&!r.applied){if(r.status==='approved'){patchReq(r.id,{applied:true});applyDream(p,r)}else if(r.status==='rejected'){patchReq(r.id,{applied:true});toast('הבנקאי לא אישר את קניית החלום')}}if((r.type==='dream'||r.type==='win')&&r.status==='approved')announce(r)}
+for(const r of reqs){if(r.type==='event'&&p)applyEvent(p,r);if(r.type==='dream'&&r.pid===me&&p&&!r.applied){if(r.status==='approved'){patchReq(r.id,{applied:true});applyDream(p,r)}else if(r.status==='rejected'){patchReq(r.id,{applied:true});toast('הבנקאי לא אישר את קניית החלום')}}if((r.type==='dream'||r.type==='win')&&r.status==='approved')announce(r)}
 if(curPop&&!sh.hidden){const c=reqMap[curPop.id];if(c&&c.status!=='open'&&c.status!=='pending'){curPop=null;closeSheet();toast('הקלף נסגר')}}
 maybePopup()}
 
@@ -344,17 +345,17 @@ ${c.pas>c.exp&&ed?`<section class="band escape"><b>ההכנסה הפסיבית �
 ${ed?actsHTML(rules==='soft'?ACTS:ACTS.filter(x=>x[0]!=='sell')):''}
 <section class="band wrap ledger">
 <div class="box"><h3>הכנסות <span class="m">${M(c.inc)}</span></h3>${row('salary','משכורת',p.salary)}${row('div','דיבידנדים וריבית',stocksTot)}${p.props.map(x=>row('pi'+x.id,esc(x.name),x.cf,'sub')).join('')}${row('pas','סה"כ הכנסה פסיבית',c.pas,'tot')}</div>
-<div class="box"><h3>הוצאות <span class="m">${M(c.exp)}</span></h3>${row('taxes','מסים',p.taxes)}${EK.map(k=>row('e'+k,EL[k],p.exp[k])).join('')}${row('kids','ילדים ('+N(p.kids)+' × '+M(p.perChild)+')',c.kidsExp)}${row('lp','החזר הלוואת בנק',c.loanPay)}</div>
+<div class="box"><h3>הוצאות <span class="m">${M(c.exp)}</span></h3>${row('taxes','מסים',p.taxes)}${EK.map(k=>row('e'+k,EL[k],p.exp[k])).join('')}${row('kids','ילדים ('+N(p.kids)+' × '+M(p.perChild)+')',c.kidsExp)}${row('lp','החזר הלוואת בנק',c.loanPay)}${(p.debts||[]).map(d=>row('dp'+d.id,'החזר: '+esc(d.name),d.pay,'sub')).join('')}</div>
 <div class="box"><h3>נכסים</h3>
 ${p.stocks.length?p.stocks.map(s=>`<div class="r" data-r="s${esc(s.id)}" data-v="${N(s.qty)}"><span>${esc(s.sym)} · ${N(s.qty)} × ${M(s.price)}${N(s.div)?' · דיב׳ '+M(s.div):''} ${ed?`<button class="mini" data-a="split" data-id="${esc(s.id)}" title="פיצול">×2</button> <button class="mini" data-a="rsplit" data-id="${esc(s.id)}" title="איחוד">½</button>${canSellTo(p)?` <button class="mini" data-a="offer" data-k="s" data-id="${esc(s.id)}">מכירה לשחקן</button>`:''}`:''}</span><b class="m">${M(N(s.qty)*N(s.price))}</b></div>`).join(''):'<div class="empty">אין מניות או קרנות</div>'}
 ${p.props.length?p.props.map(x=>`<div class="r" data-r="p${esc(x.id)}" data-v="${N(x.cost)}"><span>${esc(x.name)} · מקדמה ${M(x.down)}${ed&&rules==='soft'?` <button class="mini" data-a="offer" data-k="p" data-id="${esc(x.id)}">מכירה לשחקן</button>`:''}</span><b class="m">${M(x.cost)}</b></div>`).join(''):'<div class="empty">אין נדל״ן או עסקים</div>'}</div>
-<div class="box"><h3>התחייבויות</h3>${LK.map(k=>row('l'+k,EL[k],p.liab[k])).join('')}${p.props.map(x=>row('m'+x.id,'משכנתא: '+esc(x.name),x.mort,'sub')).join('')}${row('loan','הלוואת בנק',p.loan)}</div>
+<div class="box"><h3>התחייבויות</h3>${LK.map(k=>row('l'+k,EL[k],p.liab[k])).join('')}${p.props.map(x=>row('m'+x.id,'משכנתא: '+esc(x.name),x.mort,'sub')).join('')}${row('loan','הלוואת בנק',p.loan)}${(p.debts||[]).map(d=>row('dl'+d.id,'חוב: '+esc(d.name),d.amount,'sub')).join('')}</div>
 </section>`}
 function bankHTML(){const pend=reqs.filter(r=>(r.type==='loan'||r.type==='dream')&&r.status==='pending');const mks=reqs.filter(r=>r.type==='market'&&r.status==='open');const ps=Object.values(players);
 return `<section class="band wrap bank"><h2>הבנק</h2>
 <p class="note">חוקים: <b>${rules==='soft'?'רכים (מכירה חופשית בין שחקנים)':'רשמיים (מכירה רק בקלף שוק או אופציה)'}</b></p>
 ${mode==='room'?`<p class="note">קוד המשחק לשחקנים: <b class="m">${esc(room)}</b></p><div class="row" style="margin-bottom:12px"><a class="btn dark" style="text-align:center;text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('בואו לשחק קשפלואו! '+location.origin+location.pathname+'?code='+room)}">הזמנה בוואטסאפ</a><button class="btn ghost" data-a="copy">העתקת קישור</button></div>`:''}
-<div class="row" style="margin-bottom:16px"><button class="btn" data-a="market">קלף שוק / מניה</button></div>
+<div class="row" style="margin-bottom:16px"><button class="btn" data-a="market">קלף שוק / מניה</button><button class="btn ghost" data-a="event">אירוע שוק</button></div>
 ${mks.length?`<div class="reqs">${mks.map(r=>`<div class="req mkreq"><span>פתוח לכולם: <b>${esc(r.name)}</b> ב-<b class="m">${M(r.price)}</b></span><button class="btn red" data-a="mkclose" data-id="${esc(r.id)}">סגירת הקלף</button></div>`).join('')}</div>`:''}
 ${pend.length?`<div class="reqs">${pend.map(r=>`<div class="req"><span><b>${esc(r.name)}</b> ${r.type==='dream'?`קנה את החלום <b>${esc((DREAMS[N(r.dream)]||DREAMS[0])[0])}</b> ב-<b class="m">${M(r.price)}</b>`:`מבקש הלוואה של <b class="m">${M(r.amount)}</b>`}</span><div class="row"><button class="btn" data-a="appr" data-id="${esc(r.id)}">אישור</button><button class="btn red" data-a="rej" data-id="${esc(r.id)}">דחייה</button></div></div>`).join('')}</div>`:''}
 <div class="pcards">${ps.length?ps.map(p=>{const c=calc(p),pct=p.fast?Math.min(100,(N(p.ft.cfday)-N(p.ft.base))/500):(c.exp?Math.min(100,c.pas/c.exp*100):0),op=hasOpt(p);
@@ -396,9 +397,9 @@ const RES=RCARDS.res.map(c=>c[0]),BIZ=RCARDS.biz.map(c=>c[0]);
 const varOpts=(t,cat)=>((RCARDS[t]||[]).find(x=>x[0]===cat)||[0,[]])[1];
 function syncBuy(){const t=sh.querySelector('input[name=t]:checked');if(!t)return;const s=sh.querySelector(`select[name=${t.value==='stock'?'sym':t.value}]`),nm=sh.querySelector('[data-name]');if(nm)nm.classList.toggle('hide',!s||s.value!=='__o');
 const vw=sh.querySelector('#vwrap');if(!vw)return;if(t.value==='stock'||!s||s.value==='__o'){vw.innerHTML='';vw.dataset.k='';return}
-const k=t.value+s.value;if(vw.dataset.k===k)return;vw.dataset.k=k;const vs=varOpts(t.value,s.value);vw.innerHTML=vs.length?`<label class="fld"><span>איזה כרטיס?</span><select name="v" id="vsel">${vs.map((v,i)=>opt(i,v[0]+' · '+M(v[1]))).join('')}${opt('__m','אחר / מילוי ידני')}</select></label>`:'';fillVar()}
+const k=t.value+s.value;if(vw.dataset.k===k)return;vw.dataset.k=k;const vs=varOpts(t.value,s.value);vw.innerHTML=vs.length?`<label class="fld"><span>איזה כרטיס?</span><select name="v" id="vsel">${vs.map((v,i)=>opt(i,(v[2]<=5000?'קטנה':'גדולה')+' · '+v[0].replace(/^(קטנה|גדולה) · /,'')+' · '+M(v[1]))).join('')}${opt('__m','אחר / מילוי ידני')}</select></label>`:'';fillVar()}
 function fillVar(){const t=sh.querySelector('input[name=t]:checked'),v=sh.querySelector('#vsel');if(!t||!v||v.value==='__m')return;const s=sh.querySelector(`select[name=${t.value}]`),c=varOpts(t.value,s.value)[+v.value];if(!c)return;const set=(n,x)=>{const i=sh.querySelector(`[name=${n}]`);if(i)i.value=x};set('cost',c[1]);set('downp',c[2]);set('cf',c[4])}
-sh.addEventListener('change',e=>{const n=e.target.name;if(n==='t'||n==='res'||n==='biz'||n==='sym')syncBuy();if(e.target.id==='vsel')fillVar()});
+sh.addEventListener('change',e=>{if(e.target.name==='dt'){const d=sh.querySelector('[data-dname]');if(d)d.classList.toggle('hide',e.target.value!=='__o')}if(e.target.id==='lnchk')sh.querySelector('#lnbox').classList.toggle('hide',!e.target.checked);const n=e.target.name;if(n==='t'||n==='res'||n==='biz'||n==='sym')syncBuy();if(e.target.id==='vsel')fillVar()});
 function rainIcons(ic){if(reduce)return;for(let i=0;i<18;i++){const c=document.createElement('div');c.className='rc';c.innerHTML=svg(ic);c.style.left=(Math.random()*94)+'vw';c.style.animationDelay=(Math.random()*.8)+'s';document.body.append(c);setTimeout(()=>c.remove(),2600)}}
 function freeMsg(){sheet('אין לך יותר חובות!',`<div class="freeic pop">${svg('chain','fx-ic a-break')}</div><p class="confirm" style="font-size:20px">צעד חשוב בדרך ליציאה ממרוץ העכברים</p><p class="note" style="text-align:center">כל חוב שנסגר מוריד הוצאה חודשית, וכל דולר שהתפנה יכול לעבוד בשבילך.</p>`,()=>{},'אישור','');sh.querySelector('.fx-ic').parentElement.classList.add('a-break');rainIcons('coin')}
 const opt=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
@@ -432,28 +433,17 @@ const t=fd.t,kind=pickName(fd,t);if(!kind)return'כתוב שם';const P=players[
 if(t==='stock'){const sym=kind.toUpperCase(),q=Math.floor(N(fd.qty)),pr=N(fd.price),dv=N(fd.div);if(q<=0||pr<=0)return'מלא כמות ומחיר';const cost=q*pr;if(N(P.cash)<cost)return{short:cost-N(P.cash),p:P};
 mutate(P,x=>{x.cash-=cost;x.stocks.push({id:rid(),sym,qty:q,price:pr,div:dv})},'stock',S(-cost),`קנה ${q} ${sym}`)}
 else{const custom=String(fd.name||'').trim(),name=custom||kind,cost=N(fd.cost),dn=N(fd.downp),cf=N(fd.cf);if(cost<=0)return'מלא מחיר';if(dn>cost)return'המקדמה גדולה מהמחיר';if(N(P.cash)<dn)return{short:dn-N(P.cash),p:P};
-mutate(P,x=>{x.cash-=dn;x.props.push({id:rid(),kind,type:t,name,cost,down:dn,mort:cost-dn,cf})},'buy',S(-dn),`קנה ${name} · תזרים ${S(cf)}`)}},'קנייה')}
+mutate(P,x=>{x.cash-=dn;x.props.push({id:rid(),kind,type:t,name,vname:((fd.v&&fd.v!=='__m'&&varOpts(t,kind)[+fd.v])||[''])[0],cost,down:dn,mort:cost-dn,cf})},'buy',S(-dn),`קנה ${name} · תזרים ${S(cf)}`)}},'קנייה')}
 /* ---------- market, option, offers ---------- */
 const dismissed=id=>ls('cf101.d.'+id)==='1',dismiss=id=>ls('cf101.d.'+id,'1');
 const hasOpt=p=>reqs.some(r=>r.type==='option'&&r.status==='open'&&r.pid===p.id);
 const canSellTo=p=>rules==='soft'||hasOpt(p);
-const mkRelevant=(p,r)=>r.kind==='stock'||p.props.some(x=>(x.kind||x.name)===r.name);
 function stockHold(p,sym){const lots=p.stocks.filter(s=>s.sym===sym);const q=lots.reduce((a,s)=>a+N(s.qty),0),c=lots.reduce((a,s)=>a+N(s.qty)*N(s.price),0);return{q,avg:q?c/q:0}}
 function takeShares(x,sym,q){for(const z of x.stocks){if(q<=0)break;if(z.sym!==sym)continue;const t=Math.min(q,N(z.qty));z.qty=N(z.qty)-t;q-=t}x.stocks=x.stocks.filter(y=>N(y.qty)>0)}
 const offerTotal=r=>r.asset==='stock'?N(r.qty)*N(r.price):N(r.price);
 function maybePopup(){if(mode!=='room'||!sh.hidden||screen!=='play')return;const p=players[me];if(!p||p.fast)return;
 const m=reqs.find(r=>r.type==='market'&&r.status==='open'&&!dismissed(r.id)&&mkRelevant(p,r));if(m)return openMarket(p,m);
 const o=reqs.find(r=>r.type==='offer'&&r.pid===me&&r.status==='pending'&&!dismissed(r.id));if(o)return openOffer(p,o)}
-function openMarket(p,r){const pr=N(r.price);
-if(r.kind==='stock'){const h=stockHold(p,r.sym),maxQ=Math.floor(N(p.cash)/pr);
-sheet('מניה: '+esc(r.sym),`<div class="mk"><div><small>מחיר כרגע לכולם</small><b class="m">${M(pr)}</b></div>${h.q?`<div><small>יש לך</small><b>${h.q} מניות</b><small>נקנו ב-<span class="m">${M(h.avg)}</span> · שווי עכשיו <span class="m">${M(h.q*pr)}</span></small></div>`:'<div><small>יש לך</small><b>אין לך מהמניה</b></div>'}<div><small>מזומן זמין</small><b class="m">${M(p.cash)}</b><small>מספיק ל-${maxQ} מניות</small></div></div>${fld('qty','כמות','number','')}<input type="hidden" name="op" value="buy">`,fd=>{
-const q=Math.floor(N(fd.qty));if(q<=0)return'מלא כמות';const P=players[p.id];
-if(fd.op==='sell'){const h2=stockHold(P,r.sym);if(q>h2.q)return'יש לך רק '+h2.q;const got=q*pr;mutate(P,x=>{x.cash+=got;takeShares(x,r.sym,q)},'sell',S(got),`מכר ${q} ${r.sym} ב-${M(pr)}`)}
-else{const cost=q*pr;if(N(P.cash)<cost)return{short:cost-N(P.cash),p:P};mutate(P,x=>{x.cash-=cost;x.stocks.push({id:rid(),sym:r.sym,qty:q,price:pr,div:0})},'stock',S(-cost),`קנה ${q} ${r.sym} ב-${M(pr)}`)}},'קנייה','יציאה',`<button type="button" class="btn red" data-a="mksell" ${h.q?'':'disabled'}>מכירה</button>`)}
-else{const mine=p.props.filter(x=>(x.kind||x.name)===r.name);if(!mine.length)return toast('אין לך נכס כזה');
-sheet('קלף שוק: '+esc(r.name),`<p>קונה מציע <b class="m">${M(pr)}</b> עבור ${esc(r.name)}.</p><div class="opts seg">${mine.map((x,i)=>`<label><input type="radio" name="h" value="${esc(x.id)}" ${i?'':'checked'}><span>${esc(x.name)} · משכנתא <span class="m">${M(x.mort)}</span> · תקבל <span class="m">${M(pr-N(x.mort))}</span></span></label>`).join('')}</div>`,fd=>{
-const P=players[p.id],x=P.props.find(z=>z.id===fd.h);if(!x)return'בחר נכס';const net=pr-N(x.mort);mutate(P,q=>{q.cash+=net;q.props=q.props.filter(z=>z.id!==x.id)},'sell',S(net),`מכר ${x.name} ב-${M(pr)}`)},'מכירה','יציאה')}
-curPop={id:r.id}}
 function openOffer(p,r){const tot=offerTotal(r);
 sheet('הצעה מ'+esc(r.fromName),`<p>${r.asset==='stock'?`<b>${N(r.qty)}</b> מניות <b>${esc(r.item.sym)}</b> ב-<b class="m">${M(r.price)}</b> למניה`:`<b>${esc(r.item.name)}</b> · משכנתא <span class="m">${M(r.item.mort)}</span> שעוברת אליך · תזרים <span class="m">${S(r.item.cf)}</span>`}</p><p>סה״כ לתשלום: <b class="m">${M(tot)}</b><br>המזומן שלך: <b class="m">${M(p.cash)}</b></p>`,()=>acceptOffer(r),'קבלה','סגירה',`<button type="button" class="btn red" data-a="decline" data-id="${esc(r.id)}">דחייה</button>`);curPop={id:r.id}}
 function acceptOffer(r){const P=players[r.pid];if(!P)return'';if(reqMap[r.id]?.status!=='pending')return'ההצעה כבר לא בתוקף';const tot=offerTotal(r);if(N(P.cash)<tot)return{short:tot-N(P.cash),p:P};
@@ -468,11 +458,42 @@ sheet('מכירה לשחקן: '+esc(k==='s'?it.sym:it.name),`<label class="fld">
 const to=players[fd.to];if(!to)return'בחר שחקן';const pr=N(fd.price);if(pr<=0)return'מלא מחיר';let qty=0;if(k==='s'){qty=Math.floor(N(fd.qty));if(qty<=0||qty>h.q)return'כמות לא תקינה'}
 const r={id:rid(),type:'offer',pid:to.id,toName:to.name,from:p.id,fromName:p.name,asset:k==='s'?'stock':'prop',item:k==='s'?{sym:it.sym,div:N(it.div)}:{...it},qty,price:pr,status:'pending',t:Date.now()};
 putReq(r);addLog(p,`הציע ל${to.name}: ${k==='s'?qty+' '+it.sym+' ב-'+M(pr)+' למניה':it.name+' ב-'+M(pr)}`,0);toast(mode==='room'?'ההצעה נשלחה ל'+to.name:'ההצעה מחכה בטופס של '+to.name);render()},'שליחת הצעה')}
-function openMarketCreate(){sheet('קלף שוק / מניה',`<div class="seg seg3"><label><input type="radio" name="t" value="stock" checked><span>מניה / קרן</span></label><label><input type="radio" name="t" value="res"><span>נדל״ן למגורים</span></label><label><input type="radio" name="t" value="biz"><span>נדל״ן לעסקים</span></label></div>
-<div data-g="stock">${sel('sym',STOCKS,'מניה / קרן')}</div><div data-g="res">${sel('res',RES,'סוג הנכס')}</div><div data-g="biz">${sel('biz',BIZ,'סוג העסק')}</div><div data-name>${fld('name','שם','text','','maxlength="30"')}</div>${fld('price','מחיר (למניה / הצעת הקונה לנכס)')}`,fd=>{
+const DOODADS=['סירה / יאכטה','רכב חדש / רכב ספורט','טלוויזיה / קולנוע ביתי / אלקטרוניקה','בגדי מעצבים / תכשיטים / שעון','חופשה / נופש','מקרר / מכשירי חשמל','ריהוט / סלון','שיפוץ / בריכה / דק','מתנה / יום הולדת / מסיבה','מועדון גולף / ציוד לתחביב','מס / קנס / חשבון לא צפוי','הוצאה על הילדים'];
+const UNITS={'דופלקס':2,'בניין 4 דירות':4,'בניין 8 דירות':8};
+const unitsOf=x=>N(x.units)||UNITS[x.kind]||(x.kind==='בניין דירות (12-60 יחידות)'?N((String(x.vname||'').match(/\d+/)||[0])[0])||1:1);
+const debtsOf=p=>p.debts||[];
+const mkRelevant=(p,r)=>(!r.to||r.to==='*'||r.to===p.id)&&(r.kind==='stock'||p.props.some(x=>(x.kind||x.name)===r.name));
+const offerFor=(r,x)=>r.pm==='plus'?N(x.cost)+N(r.price):r.pm==='unit'?N(r.price)*unitsOf(x):N(r.price);
+const pmText=r=>r.pm==='plus'?'מחיר הקנייה + '+M(r.price):r.pm==='unit'?M(r.price)+' ליחידה':M(r.price);
+function openMarket(p,r){const pr=N(r.price);
+if(r.kind==='stock'){const h=stockHold(p,r.sym),maxQ=Math.floor(N(p.cash)/pr);
+sheet('מניה: '+esc(r.sym),`<div class="mk"><div><small>מחיר כרגע${r.to&&r.to!=='*'?' (רק לך)':' לכולם'}</small><b class="m">${M(pr)}</b></div>${h.q?`<div><small>יש לך</small><b>${h.q} יחידות</b><small>נקנו ב-<span class="m">${M(h.avg)}</span> · שווי עכשיו <span class="m">${M(h.q*pr)}</span></small></div>`:'<div><small>יש לך</small><b>אין לך מזה</b></div>'}<div><small>מזומן זמין</small><b class="m">${M(p.cash)}</b><small>מספיק ל-${maxQ} יחידות</small></div></div>${fld('qty','כמות','number','')}<input type="hidden" name="op" value="buy">`,fd=>{
+const q=Math.floor(N(fd.qty));if(q<=0)return'מלא כמות';const P=players[p.id];
+if(fd.op==='sell'){const h2=stockHold(P,r.sym);if(q>h2.q)return'יש לך רק '+h2.q;const got=q*pr;mutate(P,x=>{x.cash+=got;takeShares(x,r.sym,q)},'sell',S(got),`מכר ${q} ${r.sym} ב-${M(pr)}`)}
+else{const cost=q*pr;if(N(P.cash)<cost)return{short:cost-N(P.cash),p:P};mutate(P,x=>{x.cash-=cost;x.stocks.push({id:rid(),sym:r.sym,qty:q,price:pr,div:0})},'stock',S(-cost),`קנה ${q} ${r.sym} ב-${M(pr)}`)}},'קנייה','יציאה',`<button type="button" class="btn red" data-a="mksell" ${h.q?'':'disabled'}>מכירה</button>`)}
+else{const mine=p.props.filter(x=>(x.kind||x.name)===r.name);if(!mine.length)return toast('אין לך נכס כזה');
+sheet('קלף שוק: '+esc(r.name),`<p>קונה מציע: <b>${pmText(r)}</b>${r.to&&r.to!=='*'?' (רק לך)':''}</p><div class="opts seg">${mine.map((x,i)=>{const o=offerFor(r,x);return `<label><input type="radio" name="h" value="${esc(x.id)}" ${i?'':'checked'}><span>${esc(x.vname||x.name)} · קנית ב-<span class="m">${M(x.cost)}</span><br>הצעה <span class="m">${M(o)}</span> − משכנתא <span class="m">${M(x.mort)}</span> = תקבל <b class="m">${M(o-N(x.mort))}</b></span></label>`}).join('')}</div>`,fd=>{
+const P=players[p.id],x=P.props.find(z=>z.id===fd.h);if(!x)return'בחר נכס';const o=offerFor(r,x),net=o-N(x.mort);mutate(P,q=>{q.cash+=net;q.props=q.props.filter(z=>z.id!==x.id)},'sell',S(net),`מכר ${x.vname||x.name} ב-${M(o)}`)},'מכירה','יציאה')}
+curPop={id:r.id}}
+const toSel=()=>`<label class="fld"><span>למי?</span><select name="to">${opt('*','לכל השחקנים')}${Object.values(players).map(x=>opt(x.id,'רק ל'+x.name)).join('')}</select></label>`;
+function openMarketCreate(){sheet('קלף שוק / מניה',`<div class="seg seg3"><label><input type="radio" name="t" value="stock" checked><span>מניה / קרן</span></label><label><input type="radio" name="t" value="res"><span>נדל״ן למגורים</span></label><label><input type="radio" name="t" value="biz"><span>עסקים</span></label></div>
+<div data-g="stock">${sel('sym',STOCKS,'מניה / קרן')}</div><div data-g="res">${sel('res',RES,'קונה עבור')}</div><div data-g="biz">${sel('biz',BIZ,'קונה עבור')}</div><div data-name>${fld('name','שם','text','','maxlength="30"')}</div>
+<div data-g="prop"><div class="seg seg3"><label><input type="radio" name="pm" value="fixed" checked><span>מחיר קבוע</span></label><label><input type="radio" name="pm" value="plus"><span>תוספת על מחיר הקנייה</span></label><label><input type="radio" name="pm" value="unit"><span>מחיר ליחידה</span></label></div></div>
+${fld('price','מחיר (למניה / לנכס / תוספת / ליחידה)')}${toSel()}`,fd=>{
 const t=fd.t,name=pickName(fd,t);if(!name)return'כתוב שם';const pr=N(fd.price);if(pr<=0)return'מלא מחיר';
-const r={id:rid(),type:'market',pid:'*',kind:t==='stock'?'stock':'prop',sym:t==='stock'?name.toUpperCase():'',name:t==='stock'?name.toUpperCase():name,price:pr,status:'open',t:Date.now()};
-putReq(r);addLog({id:'bank',name:'הבנק'},`קלף שוק: ${r.name} ב-${M(pr)}`,0);toast('הקלף נשלח לשחקנים');render()},'שליחה לכולם')}
+const r={id:rid(),type:'market',pid:'*',to:fd.to||'*',kind:t==='stock'?'stock':'prop',pm:t==='stock'?'fixed':fd.pm,sym:t==='stock'?name.toUpperCase():'',name:t==='stock'?name.toUpperCase():name,price:pr,status:'open',t:Date.now()};
+putReq(r);addLog({id:'bank',name:'הבנק'},`קלף שוק: ${r.name} · ${pmText(r)}${r.to!=='*'&&players[r.to]?' · ל'+players[r.to].name:''}`,0);toast('הקלף נשלח');render()},'שליחה')}
+const evText=r=>r.ev==='rent'?`שינוי בשכר הדירה: ${r.name} ${S(r.amount)} בחודש${r.unit?' לכל יחידה':''}`:`תיקון / נזק: ${r.name} · ${M(r.amount)}${r.unit?' לכל יחידה':' לכל נכס'}`;
+function openEventCreate(){sheet('אירוע שוק',`<div class="seg"><label><input type="radio" name="ev" value="rent" checked><span>שינוי שכר דירה</span></label><label><input type="radio" name="ev" value="repair"><span>נזק / תיקון</span></label></div>
+<label class="fld"><span>על איזה נכסים?</span><select name="cat">${[...RES,...BIZ].map(x=>opt(x,x)).join('')}</select></label>${fld('amount','סכום (בשכר דירה: מינוס = ירידה)')}<label class="chk"><input type="checkbox" name="unit"> לכל יחידה (בבניינים)</label><p class="note">האירוע מתעדכן לבד אצל כל מי שמחזיק נכס כזה.</p>`,fd=>{
+const a=N(fd.amount);if(!a)return'מלא סכום';const r={id:rid(),type:'event',pid:'*',ev:fd.ev,name:fd.cat,amount:fd.ev==='repair'?Math.abs(a):a,unit:!!fd.unit,status:'sent',t:Date.now()};
+putReq(r);addLog({id:'bank',name:'הבנק'},evText(r),0);toast('האירוע נשלח');if(mode==='local')Object.values(players).forEach(x=>applyEvent(x,r));render()},'שליחה')}
+function applyEvent(p,r){const k='cf101.ev.'+r.id+'.'+p.id;if(ls(k)==='1'||p.fast)return;const mine=p.props.filter(x=>(x.kind||x.name)===r.name);if(!mine.length){ls(k,'1');return}
+const mult=x=>r.unit?unitsOf(x):1;
+if(r.ev==='rent'){ls(k,'1');const d=mine.reduce((s,x)=>s+N(r.amount)*mult(x),0);mutate(p,q=>q.props.forEach(x=>{if((x.kind||x.name)===r.name)x.cf=N(x.cf)+N(r.amount)*mult(x)}),d>=0?'adj':'lose',S(d)+' בחודש',evText(r),0)}
+else{const tot=mine.reduce((s,x)=>s+N(r.amount)*mult(x),0);if(N(p.cash)<tot){if(mode==='room'&&p.id===me&&sh.hidden)openShort(p,tot-N(p.cash),()=>applyEvent(players[p.id],r));else if(mode==='local'){ls(k,'1');mutate(p,q=>q.cash-=tot,'lose',S(-tot),evText(r)+' (חסר מזומן)')}return}
+ls(k,'1');mutate(p,q=>q.cash-=tot,'lose',S(-tot),evText(r))}}
+
 function bannersHTML(p,ed){if(!ed)return'';const o=[];
 for(const r of reqs){if(r.type==='market'&&r.status==='open'&&!p.fast&&mkRelevant(p,r))o.push(`<div class="pend">${r.kind==='stock'?'מניה':'קלף שוק'} פתוח: <b>${esc(r.name)}</b> ב-<b class="m">${M(r.price)}</b> <button class="mini" data-a="openmk" data-id="${esc(r.id)}">פתיחה</button></div>`);
 if(r.type==='option'&&r.status==='open'&&r.pid===p.id)o.push(`<div class="pend">יש לך אופציה פתוחה: קנה מניות, ותוכל למכור חלק מהן לחברים עד שהבנק סוגר. <button class="mini" data-a="buystock">קנייה</button></div>`);
@@ -489,17 +510,22 @@ if(!fd.h)return'בחר מה למכור';const [t,id]=fd.h.split(':');const pr=N(
 if(t==='p'){const x=P.props.find(z=>z.id===id);const net=pr-N(x.mort);mutate(P,q=>{q.cash+=net;q.props=q.props.filter(z=>z.id!==id)},'sell',S(net),`מכר ${x.name} ב-${M(pr)}`)}
 else{const s=P.stocks.find(z=>z.id===id);const q=Math.floor(N(fd.qty))||N(s.qty);if(q>N(s.qty))return'אין לך כמות כזו';const got=q*pr;mutate(P,x=>{x.cash+=got;const z=x.stocks.find(y=>y.id===id);z.qty-=q;x.stocks=x.stocks.filter(y=>N(y.qty)>0)},'sell',S(got),`מכר ${q} ${s.sym}`)}},'מכירה')}
 if(a==='income')return sheet('דיבידנד / קבלת כסף',fld('amt','סכום')+fld('note','תיאור','text','דיבידנד','maxlength="40"'),fd=>{const v=N(fd.amt);if(v<=0)return'מלא סכום';mutate(players[p.id],q=>q.cash+=v,'div',S(v),String(fd.note||'קבלת כסף').trim())});
-if(a==='doodad')return sheet('הוצאה',fld('amt','סכום')+fld('note','על מה?','text','','maxlength="40" placeholder="למשל: טלוויזיה חדשה"'),fd=>{const v=N(fd.amt);if(v<=0)return'מלא סכום';const P=players[p.id];if(N(P.cash)<v)return{short:v-N(P.cash),p:P};mutate(P,q=>q.cash-=v,'doodad',S(-v),String(fd.note||'הוצאה').trim()||'הוצאה')});
+if(a==='doodad')return sheet('הוצאה',`<label class="fld"><span>על מה?</span><select name="dt">${DOODADS.map(x=>opt(x,x)).join('')}${opt('__o','אחר')}</select></label><div data-dname class="hide">${fld('note','תיאור','text','','maxlength="40"')}</div>${fld('amt','סכום (לפי הקלף)')}<label class="chk"><input type="checkbox" name="kid"> לכל ילד (יש לך ${N(p.kids)})</label><label class="chk"><input type="checkbox" name="ln" id="lnchk"> כולל הלוואה והחזר חודשי (סירה, רכב)</label><div id="lnbox" class="grid2 hide">${fld('lamt','סכום ההלוואה')}${fld('lpay','החזר חודשי')}</div>`,fd=>{
+const v0=N(fd.amt);if(v0<=0)return'מלא סכום';const P=players[p.id],what=fd.dt==='__o'?(String(fd.note||'').trim()||'הוצאה'):fd.dt;
+if(fd.kid&&!N(P.kids)){toast('אין לך ילדים, אין תשלום');return}const v=fd.kid?v0*N(P.kids):v0;const la=N(fd.lamt),lp=N(fd.lpay);if(fd.ln&&(la<=0||lp<=0))return'מלא סכום הלוואה והחזר חודשי';
+if(N(P.cash)<v)return{short:v-N(P.cash),p:P};
+mutate(P,q=>{q.cash-=v;if(fd.ln)q.debts=[...(q.debts||[]),{id:rid(),name:what,amount:la,pay:lp}]},'doodad',S(-v),what+(fd.kid?` (${N(P.kids)} ילדים)`:'')+(fd.ln?` · חוב ${M(la)}, ${M(lp)} בחודש`:''))});
 if(a==='kid'){if(N(p.kids)>=3)return toast('אפשר עד 3 ילדים');return mutate(p,q=>q.kids=N(q.kids)+1,'kid','+'+M(p.perChild)+' בחודש','נולד ילד! ההוצאות עלו',0)}
 if(a==='charity'){const v=Math.round(calc(p).inc*0.1);if(N(p.cash)<v)return openShort(p,v-N(p.cash),again);return mutate(p,q=>{q.cash-=v;q.charity=3},'charity',S(-v),'תרם 10% לצדקה · 3 תורות עם 2 קוביות')}
 if(a==='down'){const v=calc(p).exp;if(N(p.cash)<v)return openShort(p,v-N(p.cash),again);return mutate(p,q=>{q.cash-=v;q.down=2},'down',S(-v),'פוטר · מפסיד 2 תורות')}
 if(a==='loan')return openLoan(p,1000,null);
-if(a==='repay'){const ls2=LK.filter(k=>N(p.liab[k])>0);if(!N(p.loan)&&!ls2.length)return toast('אין חובות');
-return sheet('החזר חוב',`<div class="opts seg">${N(p.loan)?`<label><input type="radio" name="w" value="loan" checked><span>הלוואת בנק · ${M(p.loan)}</span></label>`:''}${ls2.map(k=>`<label><input type="radio" name="w" value="${k}"><span>${EL[k]} · ${M(p.liab[k])} (סגירה מלאה)</span></label>`).join('')}</div>${fld('amt','סכום להלוואת בנק (כפולות 1,000)','number',Math.min(N(p.loan),Math.floor(N(p.cash)/1000)*1000)||1000,'step="1000"')}`,fd=>{
+if(a==='repay'){const ls2=LK.filter(k=>N(p.liab[k])>0),ds=debtsOf(p);if(!N(p.loan)&&!ls2.length&&!ds.length)return toast('אין חובות');
+return sheet('החזר חוב',`<div class="opts seg">${N(p.loan)?`<label><input type="radio" name="w" value="loan" checked><span>הלוואת בנק · ${M(p.loan)}</span></label>`:''}${ls2.map(k=>`<label><input type="radio" name="w" value="${k}"><span>${EL[k]} · ${M(p.liab[k])} (סגירה מלאה)</span></label>`).join('')}${ds.map(d=>`<label><input type="radio" name="w" value="d:${esc(d.id)}"><span>${esc(d.name)} · ${M(d.amount)} (סגירה מלאה)</span></label>`).join('')}</div>${fld('amt','סכום להלוואת בנק (כפולות 1,000)','number',Math.min(N(p.loan),Math.floor(N(p.cash)/1000)*1000)||1000,'step="1000"')}`,fd=>{
 if(!fd.w)return'בחר חוב';const P=players[p.id];
 if(fd.w==='loan'){const v=N(fd.amt);if(v<1000||v%1000)return'רק כפולות של 1,000';if(v>N(P.loan))return'יותר מההלוואה';if(N(P.cash)<v)return{short:v-N(P.cash),p:P};mutate(P,q=>{q.cash-=v;q.loan-=v},'repay',S(-v),'החזיר הלוואת בנק · ההוצאה ירדה ב-'+M(v/10))}
+else if(fd.w.startsWith('d:')){const id=fd.w.slice(2),d=debtsOf(P).find(z=>z.id===id);if(!d)return'';const v=N(d.amount);if(N(P.cash)<v)return{short:v-N(P.cash),p:P};mutate(P,q=>{q.cash-=v;q.debts=debtsOf(q).filter(z=>z.id!==id)},'repay',S(-v),`סגר חוב ${d.name} · ההוצאה ירדה ב-${M(d.pay)}`)}
 else{const k=fd.w,v=N(P.liab[k]);if(N(P.cash)<v)return{short:v-N(P.cash),p:P};const pay=N(P.exp[k]);mutate(P,q=>{q.cash-=v;q.liab[k]=0;q.exp[k]=0},'repay',S(-v),`סגר ${EL[k]} · ההוצאה ירדה ב-${M(pay)}`)}
-const P2=players[p.id];if(!N(P2.loan)&&LK.every(k=>!N(P2.liab[k])))setTimeout(()=>{freeMsg();addLog(P2,'סגר את כל החובות!',0)},2000)},'תשלום')}
+const P2=players[p.id];if(!N(P2.loan)&&LK.every(k=>!N(P2.liab[k]))&&!debtsOf(P2).length)setTimeout(()=>{freeMsg();addLog(P2,'סגר את כל החובות!',0)},2000)},'תשלום')}
 if(a==='split'||a==='rsplit'){const s=p.stocks.find(z=>z.id===b.dataset.id);return mutate(p,q=>{const z=q.stocks.find(y=>y.id===s.id);z.qty=a==='split'?N(z.qty)*2:Math.floor(N(z.qty)/2);q.stocks=q.stocks.filter(y=>N(y.qty)>0)},a==='split'?'stock':'lose','',a==='split'?`פיצול ${s.sym}: הכמות הוכפלה`:`איחוד ${s.sym}: הכמות חולקה ב-2`)}
 if(a==='offer')return openSellTo(p,b.dataset.k,b.dataset.id);
 if(a==='dec'){const k=b.dataset.k;return mutate(p,q=>q[k]=Math.max(0,N(q[k])-1),null,'','')}
@@ -511,7 +537,7 @@ if(a==='ftcharity'){const v=100000;if(N(p.cash)<v)return toast('אין מספי�
 if(a==='lawsuit'){const v=Math.floor(N(p.cash)/2);return mutate(p,q=>q.cash-=v,'lose',S(-v),'תביעה: מחצית מהמזומן')}
 if(a==='divorce'){const v=N(p.cash);return mutate(p,q=>q.cash=0,'lose',S(-v),'גירושין: כל המזומן')}
 if(a==='audit'){const v=Math.floor(N(p.cash)/2);return mutate(p,q=>q.cash-=v,'lose',S(-v),'ביקורת מס: מחצית מהמזומן')}
-if(a==='dreamx2'){const m=(N(p.dreamMul)||1)*2;return mutate(p,q=>q.dreamMul=m,'lose','×'+m,'שחקן אחר דרך על החלום: המחיר מוכפל',0)}
+if(a==='dreamx2'){if(N(p.dreamMul)>=2)return toast('המחיר כבר כפול');return mutate(p,q=>q.dreamMul=2,'lose','×2','שחקן אחר דרך על החלום: המחיר כפול',0)}
 if(a==='dream')return openDream(p);}
 
 const DREAMS=[
@@ -598,6 +624,7 @@ if(a==='exit')return exitGame();
 if(a==='copy'){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?code='+room);toast('הקישור הועתק')}catch(e){toast('קוד המשחק: '+room)}return}
 if(a==='appr'||a==='rej'){patchReq(b.dataset.id,{status:a==='appr'?'approved':'rejected'});return render()}
 if(a==='market')return openMarketCreate();
+if(a==='event')return openEventCreate();
 if(a==='mkclose'){patchReq(b.dataset.id,{status:'closed'});return render()}
 if(a==='opt'){const id=b.dataset.id,ex=reqs.find(r=>r.type==='option'&&r.pid===id&&r.status==='open');if(ex)patchReq(ex.id,{status:'closed'});else{putReq({id:rid(),type:'option',pid:id,name:players[id].name,status:'open',t:Date.now()});addLog({id:'bank',name:'הבנק'},'פתח אופציה ל'+players[id].name,0)}return render()}
 if(a==='openmk'){const r=reqMap[b.dataset.id];if(r&&players[view])openMarket(players[view],r);return}
