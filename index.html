@@ -196,7 +196,7 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 .mydream b{display:block}
 .freeic{display:grid;justify-items:center}.freeic svg{width:120px;height:120px;color:var(--up)}
 </style>
-<style>.lbl{margin:4px 0 6px;font-weight:700;font-size:16px}.pmseg span{border-color:var(--gold)!important}.warn{color:var(--down);font-weight:700;margin:0}.neg2{color:var(--down)}.dream:has(input:checked){border-color:var(--gold);transform:scale(1.04)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
+<style>.top .code{border:0;color:#fff;font:inherit;font-weight:900;cursor:pointer;min-height:40px}.bigcode{font-size:56px;font-weight:900;letter-spacing:.2em;text-align:center;margin:0}.lbl{margin:4px 0 6px;font-weight:700;font-size:16px}.pmseg span{border-color:var(--gold)!important}.warn{color:var(--down);font-weight:700;margin:0}.neg2{color:var(--down)}.dream:has(input:checked){border-color:var(--gold);transform:scale(1.04)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
 <div id="sh" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <div id="toast" hidden></div>
@@ -327,7 +327,7 @@ function tabList(){const t=[];if(mode==='room'){if(players[me])t.push({id:me,l:'
 function render(){if(screen!=='play')return;const tabs=tabList();if(!tabs.find(t=>t.id===view))view=tabs[0]?.id;
 const addBtn=(mode==='local'||!players[me])?`<button class="tab" data-a="newPlayer">+ שחקן</button>`:'';
 let body='';if(view==='summary')body=summaryHTML();else if(view==='bank')body=bankHTML();else if(players[view])body=playerHTML(players[view]);
-app.innerHTML=`<nav class="top">${room?`<span class="code" title="קוד המשחק">${esc(room)}</span>`:''}<div class="tabs">${tabs.map(t=>`<button class="tab${t.id===view?' on':''}" data-a="tab" data-id="${esc(t.id)}">${esc(t.l)}</button>`).join('')}${addBtn}</div><button class="x" data-a="exit">יציאה</button></nav>${body}`;afterRender()}
+app.innerHTML=`<nav class="top">${room?`<button class="code" data-a="roommenu" aria-label="תפריט המשחק">${esc(room)} ▾</button>`:''}<div class="tabs">${tabs.map(t=>`<button class="tab${t.id===view?' on':''}" data-a="tab" data-id="${esc(t.id)}">${esc(t.l)}</button>`).join('')}${addBtn}</div><button class="x" data-a="exit">יציאה</button></nav>${body}`;afterRender()}
 const canEdit=p=>mode==='local'||p.id===me;
 const row=(k,l,v,c='')=>`<div class="r ${c}" data-r="${esc(k)}" data-v="${Math.round(N(v))}"><span>${l}</span><b class="m">${M(v)}</b></div>`;
 const ACTS=[['pay','coin','יום משכורת'],['buy','house','קנייה'],['sell','tag','מכירה'],['income','gift','דיבידנד / קבלה'],['doodad','bag','הוצאה',1],['kid','baby','ילד'],['charity','heart','צדקה'],['down','case','פיטורים',1],['loan','bank','הלוואה'],['repay','chain','החזר חוב']];
@@ -354,7 +354,7 @@ ${p.props.length?p.props.map(x=>`<div class="r" data-r="p${esc(x.id)}" data-v="$
 function bankHTML(){const pend=reqs.filter(r=>(r.type==='loan'||r.type==='dream')&&r.status==='pending');const mks=reqs.filter(r=>r.type==='market'&&r.status==='open');const ps=Object.values(players);
 return `<section class="band wrap bank"><h2>הבנק</h2>
 <p class="note">חוקים: <b>${rules==='soft'?'רכים (מכירה חופשית בין שחקנים)':'רשמיים (מכירה רק בקלף שוק או אופציה)'}</b></p>
-${mode==='room'?`<p class="note">קוד המשחק לשחקנים: <b class="m">${esc(room)}</b></p><div class="row" style="margin-bottom:12px"><a class="btn dark" style="text-align:center;text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('בואו לשחק קשפלואו! '+location.origin+location.pathname+'?code='+room)}">הזמנה בוואטסאפ</a><button class="btn ghost" data-a="copy">העתקת קישור</button></div>`:''}
+
 <div class="row" style="margin-bottom:16px"><button class="btn" data-a="market">קלף שוק / מניה</button><button class="btn ghost" data-a="event">אירוע שוק</button></div>
 ${mks.length?`<div class="reqs">${mks.map(r=>`<div class="req mkreq"><span>פתוח לכולם: <b>${esc(r.name)}</b> ב-<b class="m">${M(r.price)}</b></span><button class="btn red" data-a="mkclose" data-id="${esc(r.id)}">סגירת הקלף</button></div>`).join('')}</div>`:''}
 ${pend.length?`<div class="reqs">${pend.map(r=>`<div class="req"><span><b>${esc(r.name)}</b> ${r.type==='dream'?`קנה את החלום <b>${esc((DREAMS[N(r.dream)]||DREAMS[0])[0])}</b> ב-<b class="m">${M(r.price)}</b>`:`מבקש הלוואה של <b class="m">${M(r.amount)}</b>`}</span><div class="row"><button class="btn" data-a="appr" data-id="${esc(r.id)}">אישור</button><button class="btn red" data-a="rej" data-id="${esc(r.id)}">דחייה</button></div></div>`).join('')}</div>`:''}
@@ -624,6 +624,7 @@ if(a==='tab'){view=b.dataset.id;return render()}
 if(a==='exit')return exitGame();
 if(a==='copy'){try{await navigator.clipboard.writeText(location.origin+location.pathname+'?code='+room);toast('הקישור הועתק')}catch(e){toast('קוד המשחק: '+room)}return}
 if(a==='appr'||a==='rej'){patchReq(b.dataset.id,{status:a==='appr'?'approved':'rejected'});return render()}
+if(a==='roommenu'){const url=location.origin+location.pathname+'?code='+room;return sheet('המשחק '+esc(room),`<p class="bigcode m">${esc(room)}</p><p class="note" style="text-align:center">קוד המשחק לשחקנים חדשים</p><a class="btn dark" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('בואו לשחק קשפלואו! '+url)}">הזמנה בוואטסאפ</a><button type="button" class="btn ghost" data-a="copy">העתקת קישור</button>`,()=>{},'סגירה','')}
 if(a==='market')return openMarketCreate();
 if(a==='event')return openEventCreate();
 if(a==='mkclose'){patchReq(b.dataset.id,{status:'closed'});return render()}
