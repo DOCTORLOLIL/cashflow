@@ -196,7 +196,7 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 .mydream b{display:block}
 .freeic{display:grid;justify-items:center}.freeic svg{width:120px;height:120px;color:var(--up)}
 </style>
-<style>.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
+<style>.dream:has(input:checked){border-color:var(--gold);transform:scale(1.04)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
 <div id="sh" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <div id="toast" hidden></div>
@@ -340,7 +340,7 @@ const stocksTot=p.stocks.reduce((s,x)=>s+N(x.div)*N(x.qty),0);
 return `<section class="hero band"><div class="wrap"><div class="who"><h1>${esc(p.name)}</h1><span>${esc(p.prof)}${p.kids?' · ילדים: '+N(p.kids):''}</span></div>
 <div class="big"><div><small>מזומן</small><b class="num m" data-n="cash" data-v="${Math.round(N(p.cash))}">${M(p.cash)}</b></div><div><small>תזרים חודשי</small><b class="num m${c.cf<0?' neg':''}" data-n="cf" data-v="${c.cf}">${M(c.cf)}</b></div></div>
 <div class="race"><div class="race-l"><span>הכנסה פסיבית <b class="m">${M(c.pas)}</b></span><span>הוצאות <b class="m">${M(c.exp)}</b></span></div><div class="bar"><i style="width:${pct}%"></i></div><small>${c.pas>c.exp?'יצאת ממרוץ העכברים!':'חסרים '+M(c.exp-c.pas)+' הכנסה פסיבית כדי לצאת ממרוץ העכברים'}</small></div>
-${badges?`<div class="badges">${badges}</div>`:''}${bannersHTML(p,ed)}${pend.map(r=>`<div class="pend">ממתין לאישור הבנקאי: הלוואה של <b class="m">${M(r.amount)}</b></div>`).join('')}</div></section>
+${badges?`<div class="badges">${badges}</div>`:''}${ed&&p.dream==null?`<div class="pend">עוד לא בחרת חלום <button class="mini" data-a="choosedream">בחירת חלום</button></div>`:''}${bannersHTML(p,ed)}${pend.map(r=>`<div class="pend">ממתין לאישור הבנקאי: הלוואה של <b class="m">${M(r.amount)}</b></div>`).join('')}</div></section>
 ${c.pas>c.exp&&ed?`<section class="band escape"><b>ההכנסה הפסיבית גדולה מההוצאות!</b><button class="btn dark" data-a="gofast">עוברים למסלול המהיר</button></section>`:''}
 ${ed?actsHTML(rules==='soft'?ACTS:ACTS.filter(x=>x[0]!=='sell')):''}
 <section class="band wrap ledger">
@@ -537,6 +537,7 @@ if(a==='ftcharity'){const v=100000;if(N(p.cash)<v)return toast('אין מספי�
 if(a==='lawsuit'){const v=Math.floor(N(p.cash)/2);return mutate(p,q=>q.cash-=v,'lose',S(-v),'תביעה: מחצית מהמזומן')}
 if(a==='divorce'){const v=N(p.cash);return mutate(p,q=>q.cash=0,'lose',S(-v),'גירושין: כל המזומן')}
 if(a==='audit'){const v=Math.floor(N(p.cash)/2);return mutate(p,q=>q.cash-=v,'lose',S(-v),'ביקורת מס: מחצית מהמזומן')}
+if(a==='choosedream')return sheet('בחירת חלום',`<div class="dreams">${DREAMS.map((x,i)=>`<label class="dream"><input type="radio" name="d" value="${i}" hidden>${dreamArt(i)}<span>${x[0]}<small class="m">${M(x[4])}</small></span></label>`).join('')}</div>`,fd=>{if(fd.d==null)return'בחר חלום';const i=+fd.d;mutate(players[p.id],q=>q.dream=i,'win','',`בחר חלום: ${DREAMS[i][0]}`,0)},'זה החלום שלי');
 if(a==='dreamx2'){if(N(p.dreamMul)>=2)return toast('המחיר כבר כפול');return mutate(p,q=>q.dreamMul=2,'lose','×2','שחקן אחר דרך על החלום: המחיר כפול',0)}
 if(a==='dream')return openDream(p);}
 
