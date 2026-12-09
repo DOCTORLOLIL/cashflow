@@ -133,10 +133,10 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 #toast[hidden]{display:none}
 </style>
 <style>
-.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50;animation:fxbg 1.9s ease forwards}
+.fx{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:50;animation:fxbg 2.9s ease forwards}
 @keyframes fxbg{0%{background:#0000}15%{background:#0005}80%{background:#0003}100%{background:#0000}}
 .fx.bad{animation-name:fxbad}@keyframes fxbad{15%{background:#d1402a44}100%{background:#0000}}
-.fx-card{background:var(--card);color:var(--ink);border-radius:26px;padding:22px 34px;display:grid;justify-items:center;gap:2px;box-shadow:0 20px 60px #0006;animation:card 1.9s cubic-bezier(.2,.9,.3,1.3) forwards;text-align:center;max-width:86vw}
+.fx-card{background:var(--card);color:var(--ink);border-radius:26px;padding:22px 34px;display:grid;justify-items:center;gap:2px;box-shadow:0 20px 60px #0006;animation:card 2.9s cubic-bezier(.2,.9,.3,1.3) forwards;text-align:center;max-width:86vw}
 @keyframes card{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.06);opacity:1}24%{transform:scale(1)}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-50px) scale(.9)}}
 .fx-ic{width:104px;height:104px;color:var(--green2);overflow:visible}
 .bad .fx-ic{color:var(--down)}
@@ -196,7 +196,7 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 .mydream b{display:block}
 .freeic{display:grid;justify-items:center}.freeic svg{width:120px;height:120px;color:var(--up)}
 </style>
-<style>.top .code{border:0;color:#fff;font:inherit;font-weight:900;cursor:pointer;min-height:40px}.bigcode{font-size:56px;font-weight:900;letter-spacing:.2em;text-align:center;margin:0}.lbl{margin:4px 0 6px;font-weight:700;font-size:16px}.pmseg span{border-color:var(--gold)!important}.warn{color:var(--down);font-weight:700;margin:0}.neg2{color:var(--down)}.dream:has(input:checked){border-color:var(--gold);transform:scale(1.04)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
+<style>.sgn{display:flex;gap:8px;align-items:end}.sgn .fld{flex:1}.mini.pm{min-height:46px;min-width:56px;font-size:18px}.top .code{border:0;color:#fff;font:inherit;font-weight:900;cursor:pointer;min-height:40px}.bigcode{font-size:56px;font-weight:900;letter-spacing:.2em;text-align:center;margin:0}.lbl{margin:4px 0 6px;font-weight:700;font-size:16px}.pmseg span{border-color:var(--gold)!important}.warn{color:var(--down);font-weight:700;margin:0}.neg2{color:var(--down)}.dream:has(input:checked){border-color:var(--gold);transform:scale(1.04)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none}</style>
 <div id="sh" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <div id="toast" hidden></div>
@@ -247,7 +247,7 @@ const SB_URL='https://giugtwsqnffzeezowcli.supabase.co',SB_KEY='sb_publishable_M
 let sb=null,reqMap={},dbState='wait',me=null,mode=null,room=null,roomData=null,isBanker=false,screen='home',view=null;
 let players={},order=[],reqs=[],logs=[],unsubs=[],undo={},draft=null,sheetOk=null,seenReq=new Set();
 let saveQ=Promise.resolve(),rules='official',afterLoan={},curPop=null;
-function toast(t,ms=2600){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.hidden=true,ms)}
+function toast(t,ms=3600){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.hidden=true,ms)}
 function calc(p){const pas=p.props.reduce((s,x)=>s+N(x.cf),0)+p.stocks.reduce((s,x)=>s+N(x.div)*N(x.qty),0);const kidsExp=N(p.kids)*N(p.perChild),loanPay=Math.round(N(p.loan)/10);const exp=N(p.taxes)+EK.reduce((s,k)=>s+N(p.exp[k]),0)+kidsExp+loanPay+(p.debts||[]).reduce((s,x)=>s+N(x.pay),0);const inc=N(p.salary)+pas;return{pas,inc,exp,kidsExp,loanPay,cf:inc-exp}}
 function fromProf(i){const r=PROFS[i];return{prof:r[0],salary:r[1],taxes:r[2],exp:{home:r[3],school:r[4],car:r[5],cc:r[6],retail:r[7],other:r[8]},perChild:r[9],cash:r[10],liab:{home:r[11],school:r[12],car:r[13],cc:r[14],retail:r[15]},kids:0,loan:0,stocks:[],props:[],charity:0,down:0,fast:false,ft:null,won:false}}
 const gp=(o,k)=>k.split('.').reduce((a,b)=>a[b],o);
@@ -296,7 +296,7 @@ function handleReqs(){if(mode!=='room')return;const p=players[me];
 for(const r of reqs){if(seenReq.has(r.id))continue;
 if(r.type==='loan'||r.type==='adjust'){if(r.pid!==me||r.applied||!p)continue;
 if(r.status==='approved'){seenReq.add(r.id);const a=N(r.amount);
-if(r.type==='loan'){mutate(p,q=>{q.cash+=a;q.loan=N(q.loan)+a},'loan',S(a),'הבנקאי אישר הלוואה של '+M(a));const f=afterLoan[r.id];if(f){delete afterLoan[r.id];setTimeout(f,2000)}}
+if(r.type==='loan'){mutate(p,q=>{q.cash+=a;q.loan=N(q.loan)+a},'loan',S(a),'הבנקאי אישר הלוואה של '+M(a));const f=afterLoan[r.id];if(f){delete afterLoan[r.id];setTimeout(f,3000)}}
 else mutate(p,q=>{q.cash+=a},a>=0?'adj':'lose',S(a),r.note||'עדכון מהבנקאי');
 patchReq(r.id,{applied:true})}
 else if(r.status==='rejected'){seenReq.add(r.id);delete afterLoan[r.id];toast('הבנקאי דחה את הבקשה ל'+M(r.amount));patchReq(r.id,{applied:true})}}
@@ -355,7 +355,7 @@ function bankHTML(){const pend=reqs.filter(r=>(r.type==='loan'||r.type==='dream'
 return `<section class="band wrap bank"><h2>הבנק</h2>
 <p class="note">חוקים: <b>${rules==='soft'?'רכים (מכירה חופשית בין שחקנים)':'רשמיים (מכירה רק בקלף שוק או אופציה)'}</b></p>
 
-<div class="row" style="margin-bottom:16px"><button class="btn" data-a="market">קלף שוק / מניה</button><button class="btn ghost" data-a="event">אירוע שוק</button></div>
+<div class="row" style="margin-bottom:16px"><button class="btn" data-a="market">קלף שוק / מניה</button><button class="btn ghost" data-a="event">אירוע שוק: שכירות / נזק</button></div>
 ${mks.length?`<div class="reqs">${mks.map(r=>`<div class="req mkreq"><span>פתוח לכולם: <b>${esc(r.name)}</b> ב-<b class="m">${M(r.price)}</b></span><button class="btn red" data-a="mkclose" data-id="${esc(r.id)}">סגירת הקלף</button></div>`).join('')}</div>`:''}
 ${pend.length?`<div class="reqs">${pend.map(r=>`<div class="req"><span><b>${esc(r.name)}</b> ${r.type==='dream'?`קנה את החלום <b>${esc((DREAMS[N(r.dream)]||DREAMS[0])[0])}</b> ב-<b class="m">${M(r.price)}</b>`:`מבקש הלוואה של <b class="m">${M(r.amount)}</b>`}</span><div class="row"><button class="btn" data-a="appr" data-id="${esc(r.id)}">אישור</button><button class="btn red" data-a="rej" data-id="${esc(r.id)}">דחייה</button></div></div>`).join('')}</div>`:''}
 <div class="pcards">${ps.length?ps.map(p=>{const c=calc(p),pct=p.fast?Math.min(100,(N(p.ft.cfday)-N(p.ft.base))/500):(c.exp?Math.min(100,c.pas/c.exp*100):0),op=hasOpt(p);
@@ -372,7 +372,7 @@ function afterRender(){const ns=view;app.querySelectorAll('[data-n]').forEach(el
 const seen=memR[ns],now={};app.querySelectorAll('[data-r]').forEach(el=>{const k=el.dataset.r;now[k]=el.dataset.v;if(seen&&seen[k]!==el.dataset.v)el.classList.add('flash')});memR[ns]=now}
 function tween(el,a,b){if(reduce)return;const t0=performance.now(),d=1000;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=M(a+(b-a)*e);if(k<1)requestAnimationFrame(step)};el.textContent=M(a);requestAnimationFrame(step)}
 function fx(kind,big,label,icon){const [ic,an,tone]=FX[kind]||FX.adj;const el=document.createElement('div');el.className=`fx ${tone} a-${an}`;
-el.innerHTML=`<div class="fx-card">${svg(icon||ic,'fx-ic')}${big?`<b class="fx-amt">${esc(big)}</b>`:''}<span>${esc(label)}</span></div>`;document.body.append(el);setTimeout(()=>el.remove(),2000);
+el.innerHTML=`<div class="fx-card">${svg(icon||ic,'fx-ic')}${big?`<b class="fx-amt">${esc(big)}</b>`:''}<span>${esc(label)}</span></div>`;document.body.append(el);setTimeout(()=>el.remove(),3000);
 if(!reduce&&(an==='rain'||kind==='free'||kind==='win'||kind==='fast'||icon==='star')){for(let i=0;i<16;i++){const c=document.createElement('div');c.className='rc';c.innerHTML=svg(kind==='win'||icon==='star'?'star':'coin');c.style.left=(Math.random()*94)+'vw';c.style.animationDelay=(Math.random()*.6)+'s';document.body.append(c);setTimeout(()=>c.remove(),2300)}}
 if(tone==='bad'&&!reduce){app.classList.add('shakeall');setTimeout(()=>app.classList.remove('shakeall'),700)}
 try{navigator.vibrate&&navigator.vibrate(tone==='bad'?[40,40,40]:30)}catch(e){}}
@@ -399,7 +399,7 @@ function syncBuy(){const t=sh.querySelector('input[name=t]:checked');if(!t)retur
 const vw=sh.querySelector('#vwrap');if(!vw)return;if(t.value==='stock'||!s||s.value==='__o'){vw.innerHTML='';vw.dataset.k='';return}
 const k=t.value+s.value;if(vw.dataset.k===k)return;vw.dataset.k=k;const vs=varOpts(t.value,s.value);vw.innerHTML=vs.length?`<label class="fld"><span>איזה כרטיס?</span><select name="v" id="vsel">${vs.map((v,i)=>opt(i,(v[2]<=5000?'קטנה':'גדולה')+' · '+v[0].replace(/^(קטנה|גדולה) · /,'')+' · '+M(v[1]))).join('')}${opt('__m','אחר / מילוי ידני')}</select></label>`:'';fillVar()}
 function fillVar(){const t=sh.querySelector('input[name=t]:checked'),v=sh.querySelector('#vsel');if(!t||!v||v.value==='__m')return;const s=sh.querySelector(`select[name=${t.value}]`),c=varOpts(t.value,s.value)[+v.value];if(!c)return;const set=(n,x)=>{const i=sh.querySelector(`[name=${n}]`);if(i)i.value=x};set('cost',c[1]);set('downp',c[2]);set('cf',c[4])}
-sh.addEventListener('change',e=>{if(e.target.name==='dt'){const d=sh.querySelector('[data-dname]');if(d)d.classList.toggle('hide',e.target.value!=='__o')}if(e.target.id==='lnchk')sh.querySelector('#lnbox').classList.toggle('hide',!e.target.checked);const n=e.target.name;if(n==='t'||n==='res'||n==='biz'||n==='sym')syncBuy();if(e.target.id==='vsel')fillVar()});
+sh.addEventListener('change',e=>{if(e.target.name==='ev'){const d=sh.querySelector('[data-rent]');if(d)d.classList.toggle('hide',e.target.value!=='rent')}if(e.target.name==='dt'){const d=sh.querySelector('[data-dname]');if(d)d.classList.toggle('hide',e.target.value!=='__o')}if(e.target.id==='lnchk')sh.querySelector('#lnbox').classList.toggle('hide',!e.target.checked);const n=e.target.name;if(n==='t'||n==='res'||n==='biz'||n==='sym')syncBuy();if(e.target.id==='vsel')fillVar()});
 function rainIcons(ic){if(reduce)return;for(let i=0;i<18;i++){const c=document.createElement('div');c.className='rc';c.innerHTML=svg(ic);c.style.left=(Math.random()*94)+'vw';c.style.animationDelay=(Math.random()*.8)+'s';document.body.append(c);setTimeout(()=>c.remove(),2600)}}
 function freeMsg(){sheet('אין לך יותר חובות!',`<div class="freeic pop">${svg('chain','fx-ic a-break')}</div><p class="confirm" style="font-size:20px">צעד חשוב בדרך ליציאה ממרוץ העכברים</p><p class="note" style="text-align:center">כל חוב שנסגר מוריד הוצאה חודשית, וכל דולר שהתפנה יכול לעבוד בשבילך.</p>`,()=>{},'אישור','');sh.querySelector('.fx-ic').parentElement.classList.add('a-break');rainIcons('coin')}
 const opt=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
@@ -421,13 +421,13 @@ function runOk(f,fd){const r=f(fd);if(r&&r.short)openShort(r.p||players[view],r.
 function openShort(p,amt,retry){sheet('חסר מזומן',`<p class="short"><span>חסרים לך</span><b class="m">${M(amt)}</b></p><p class="note">אפשר לקחת הלוואה מהבנק, והפעולה תתבצע אחריה. מה שמילאת נשמר.</p>`,()=>{setTimeout(()=>openLoan(p,Math.ceil(amt/1000)*1000,retry),60)},'קח הלוואה','ביטול הקנייה')}
 function openLoan(p,amt,after){sheet('הלוואה מהבנק',fld('amt','סכום (בכפולות של 1,000)','number',amt||1000,'step="1000" min="1000"')+`<p class="note">ההחזר החודשי: 10% מהסכום.${after?' אחרי ההלוואה הפעולה תתבצע.':''}</p>`,fd=>{const v=N(fd.amt);if(v<1000||v%1000)return'רק כפולות של 1,000';
 if(mode==='room'&&!isBanker){const id=rid();putReq({id,pid:p.id,name:p.name,type:'loan',amount:v,status:'pending',t:Date.now()});if(after)afterLoan[id]=after;toast(after?'הבקשה נשלחה לבנקאי. הפעולה תתבצע אחרי האישור':'הבקשה נשלחה לבנקאי');render();return}
-mutate(players[p.id],q=>{q.cash+=v;q.loan=N(q.loan)+v},'loan',S(v),'לקח הלוואה מהבנק');if(after)setTimeout(after,2000)},'בקשה')}
+mutate(players[p.id],q=>{q.cash+=v;q.loan=N(q.loan)+v},'loan',S(v),'לקח הלוואה מהבנק');if(after)setTimeout(after,3000)},'בקשה')}
 function chooseRules(cb){sheet('איזה חוקים?',`<div class="opts seg"><label><input type="radio" name="r" value="official" checked><span><b>חוקים רשמיים</b><br><small>מכירה רק דרך קלף שוק, או באופציה שהבנק פותח</small></span></label><label><input type="radio" name="r" value="soft"><span><b>חוקים רכים</b><br><small>מכירה חופשית של מניות ונכסים בין שחקנים</small></span></label></div><p class="note">אי אפשר לשנות באמצע המשחק.</p>`,fd=>{const r=fd.r==='soft'?'soft':'official';setTimeout(()=>cb(r),60)},'פתיחת משחק')}
 const pickName=(fd,t)=>{const pk=t==='stock'?fd.sym:t==='res'?fd.res:fd.biz;return pk==='__o'?String(fd.name||'').trim():pk};
 function openBuy(p,stockFirst){sheet('קנייה',`<div class="seg seg3"><label><input type="radio" name="t" value="res" ${stockFirst?'':'checked'}><span>נדל״ן למגורים</span></label><label><input type="radio" name="t" value="biz"><span>נדל״ן לעסקים</span></label><label><input type="radio" name="t" value="stock" ${stockFirst?'checked':''}><span>מניה / קרן</span></label></div>
 <div data-g="res">${sel('res',RES,'סוג הנכס')}</div><div data-g="biz">${sel('biz',BIZ,'סוג העסק')}</div><div data-g="stock">${sel('sym',STOCKS,'מניה / קרן')}</div>
 <div id="vwrap"></div><div data-name>${fld('name','שם','text','','maxlength="30"')}</div>
-<div data-g="prop" class="grid2">${fld('cost','מחיר')}${fld('downp','מקדמה')}${fld('cf','תזרים חודשי (+/-)')}</div>
+<div data-g="prop" class="grid2">${fld('cost','מחיר')}${fld('downp','מקדמה')}<div class="sgn">${fld('cf','תזרים חודשי')}<button type="button" class="mini pm" data-a="sign" aria-label="החלפת סימן">+/−</button></div></div>
 <div data-g="stock" class="grid2">${fld('qty','כמות')}${fld('price','מחיר ליחידה')}${fld('div','דיבידנד חודשי ליחידה','number','0')}</div>`,fd=>{
 const t=fd.t,kind=pickName(fd,t);if(!kind)return'כתוב שם';const P=players[p.id];
 if(t==='stock'){const sym=kind.toUpperCase(),q=Math.floor(N(fd.qty)),pr=N(fd.price),dv=N(fd.div);if(q<=0||pr<=0)return'מלא כמות ומחיר';const cost=q*pr;if(N(P.cash)<cost)return{short:cost-N(P.cash),p:P};
@@ -485,8 +485,8 @@ const r={id:rid(),type:'market',pid:'*',to:fd.to||'*',kind:t==='stock'?'stock':'
 putReq(r);addLog({id:'bank',name:'הבנק'},`קלף שוק: ${r.name} · ${pmText(r)}${r.to!=='*'&&players[r.to]?' · ל'+players[r.to].name:''}`,0);toast('הקלף נשלח');render()},'שליחה')}
 const evText=r=>r.ev==='rent'?`שינוי בשכר הדירה: ${r.name} ${S(r.amount)} בחודש${r.unit?' לכל יחידה':''}`:`תיקון / נזק: ${r.name} · ${M(r.amount)}${r.unit?' לכל יחידה':' לכל נכס'}`;
 function openEventCreate(){sheet('אירוע שוק',`<div class="seg"><label><input type="radio" name="ev" value="rent" checked><span>שינוי שכר דירה</span></label><label><input type="radio" name="ev" value="repair"><span>נזק / תיקון</span></label></div>
-<label class="fld"><span>על איזה נכסים?</span><select name="cat">${[...RES,...BIZ].map(x=>opt(x,x)).join('')}</select></label>${fld('amount','סכום (בשכר דירה: מינוס = ירידה)')}<label class="chk"><input type="checkbox" name="unit"> לכל יחידה (בבניינים)</label><p class="note">האירוע מתעדכן לבד אצל כל מי שמחזיק נכס כזה.</p>`,fd=>{
-const a=N(fd.amount);if(!a)return'מלא סכום';const r={id:rid(),type:'event',pid:'*',ev:fd.ev,name:fd.cat,amount:fd.ev==='repair'?Math.abs(a):a,unit:!!fd.unit,status:'sent',t:Date.now()};
+<label class="fld"><span>על איזה נכסים?</span><select name="cat">${[...RES,...BIZ].map(x=>opt(x,x)).join('')}</select></label><div class="seg pc" data-rent><label class="g"><input type="radio" name="dir" value="up"><span>עלייה בשכר הדירה</span></label><label class="r"><input type="radio" name="dir" value="down"><span>ירידה בשכר הדירה</span></label></div>${fld('amount','סכום')}<label class="chk"><input type="checkbox" name="unit"> לכל יחידה (בבניינים)</label><p class="note">האירוע מתעדכן לבד אצל כל מי שמחזיק נכס כזה.</p>`,fd=>{
+const a0=Math.abs(N(fd.amount));if(!a0)return'מלא סכום';if(fd.ev==='rent'&&!fd.dir)return'בחר עלייה או ירידה';const a=fd.ev==='rent'&&fd.dir==='down'?-a0:a0;const r={id:rid(),type:'event',pid:'*',ev:fd.ev,name:fd.cat,amount:a,unit:!!fd.unit,status:'sent',t:Date.now()};
 putReq(r);addLog({id:'bank',name:'הבנק'},evText(r),0);toast('האירוע נשלח');if(mode==='local')Object.values(players).forEach(x=>applyEvent(x,r));render()},'שליחה')}
 function applyEvent(p,r){const k='cf101.ev.'+r.id+'.'+p.id;if(ls(k)==='1'||p.fast)return;const mine=p.props.filter(x=>(x.kind||x.name)===r.name);if(!mine.length){ls(k,'1');return}
 const mult=x=>r.unit?unitsOf(x):1;
@@ -609,6 +609,7 @@ return `<section class="band hero sumhero"><div class="wrap"><small>המשחק �
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
 if(a==='close')return closeSheet();
+if(a==='sign'){const i=b.parentElement.querySelector('input');i.value=String(-N(i.value)||'');return}
 if(a==='mksell'){const f=sh.querySelector('form');f.querySelector('[name=op]').value='sell';return f.requestSubmit()}
 if(a==='decline'){const id=b.dataset.id,r=reqMap[id];patchReq(id,{status:'declined',done:mode==='local'});curPop=null;closeSheet();if(mode==='local'&&r)toast((r.toName||'')+' דחה את ההצעה');return render()}
 if(a==='create')return chooseRules(createRoom);
