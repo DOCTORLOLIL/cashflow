@@ -218,6 +218,7 @@ input,select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border
 @keyframes spinr{to{transform:translateY(-528px)}}
 .jp-card h2{font-size:30px;margin:6px 0 2px}
 </style>
+<style>.dg{display:inline-block;height:1.1em;overflow:hidden;vertical-align:top}.dg>span{display:flex;flex-direction:column;transform:translateY(calc(var(--d) * -1.1em))}.dg i{font-style:normal;display:block;height:1.1em;line-height:1.1em;text-align:center}.roll .dg>span{transition:transform var(--t) cubic-bezier(.2,.9,.25,1.15);transform:translateY(calc((20 + var(--d)) * -1.1em))}.num{line-height:1.1}</style>
 <div id="sh" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <div id="toast" hidden></div>
@@ -391,7 +392,7 @@ ${N(p.loan)?`<small>הלוואת בנק: <b class="m">${M(p.loan)}</b></small>`:
 const memN={},memR={};
 function afterRender(){const ns=view;app.querySelectorAll('[data-n]').forEach(el=>{const k=ns+':'+el.dataset.n,v=N(el.dataset.v),o=memN[k];memN[k]=v;if(o!=null&&o!==v){tween(el,o,v);el.classList.add(v>o?'up':'dn');const c=el.parentElement;if(c&&!reduce){c.classList.remove('shine','redfl');void c.offsetWidth;c.classList.add(v>o?'shine':'redfl')}}});
 const seen=memR[ns],now={};app.querySelectorAll('[data-r]').forEach(el=>{const k=el.dataset.r;now[k]=el.dataset.v;if(seen&&seen[k]!==el.dataset.v)el.classList.add('flash')});memR[ns]=now}
-function tween(el,a,b){if(reduce)return;const t0=performance.now(),d=1000;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=M(a+(b-a)*e);if(k<1)requestAnimationFrame(step)};el.textContent=M(a);requestAnimationFrame(step)}
+function tween(el,a,b){if(reduce)return;const s=M(b);let k=0;el.innerHTML=[...s].map(ch=>/\d/.test(ch)?`<span class="dg" style="--d:${ch};--t:${(.7+(k++)*.12).toFixed(2)}s"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`:`<span>${ch}</span>`).join('');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('roll')));setTimeout(()=>{el.classList.remove('roll');el.textContent=s},(.9+k*.12)*1000+200)}
 let AC=null,muted=ls('cf101.mute')==='1';
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
 document.addEventListener('pointerdown',()=>ac(),{once:true});
